@@ -7,20 +7,21 @@ from pathlib import Path
 import joblib
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+from sklearn.pipeline import Pipeline
 
-from .data_prep import load_and_preprocess_data
-
-
-MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "linear_regression.joblib"
+from .data_prep import StudentPreprocessor, load_data_splits
+from .predict import MODEL_PATH
 
 
 def train_and_evaluate(file_path: str | Path) -> dict[str, float]:
     """Train on the preprocessed training split, score the test split, and save."""
-    X_train, X_test, y_train, y_test = load_and_preprocess_data(file_path)
+    X_train, X_test, y_train, y_test = load_data_splits(file_path)
     if len(y_test) < 2:
         raise ValueError("R² requires at least two students in the test set.")
 
-    model = LinearRegression()
+    model = Pipeline(
+        [("preprocess", StudentPreprocessor()), ("regression", LinearRegression())]
+    )
     model.fit(X_train, y_train)
     predictions = model.predict(X_test)
 
